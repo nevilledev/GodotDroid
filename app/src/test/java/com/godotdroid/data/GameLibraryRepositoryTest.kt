@@ -19,8 +19,8 @@ class GameLibraryRepositoryTest {
     fun testResolveParentDirectory_FromDirectFileUri() {
         val gameFolder = tempFolder.newFolder("TestGame")
         val mainPack = File(gameFolder, "game.pck").apply { writeText("fake pck") }
-        val companionPack = File(gameFolder, "love.pck").apply { writeText("fake love pck") }
-        val companionDll = File(gameFolder, "optimizations.dll").apply { writeText("fake dll") }
+        val companionPack = File(gameFolder, "extra.pck").apply { writeText("fake extra pck") }
+        val companionDll = File(gameFolder, "plugin.dll").apply { writeText("fake dll") }
         val companionZip = File(gameFolder, "music.zip").apply { writeText("fake zip") }
         val companionSo = File(gameFolder, "libcustom.so").apply { writeText("fake so") }
         val companionDylib = File(gameFolder, "libmac.dylib").apply { writeText("fake dylib") }
@@ -41,7 +41,7 @@ class GameLibraryRepositoryTest {
         }?.map { it.name }?.toSet() ?: emptySet()
 
         assertEquals(
-            setOf("love.pck", "optimizations.dll", "music.zip", "libcustom.so", "libmac.dylib"),
+            setOf("extra.pck", "plugin.dll", "music.zip", "libcustom.so", "libmac.dylib"),
             siblings
         )
     }
@@ -50,8 +50,8 @@ class GameLibraryRepositoryTest {
     fun testAutoCopyCompanionsToStagingDirectory() {
         val sourceDir = tempFolder.newFolder("SourceGame")
         val mainPck = File(sourceDir, "game.pck").apply { writeText("game") }
-        val lovePck = File(sourceDir, "love.pck").apply { writeText("love") }
-        val optDll = File(sourceDir, "optimizations.dll").apply { writeText("dll") }
+        val extraPck = File(sourceDir, "extra.pck").apply { writeText("extra") }
+        val pluginDll = File(sourceDir, "plugin.dll").apply { writeText("dll") }
         val textFile = File(sourceDir, "notes.txt").apply { writeText("notes") }
 
         val targetDir = tempFolder.newFolder("TargetStaged")
@@ -75,6 +75,6 @@ class GameLibraryRepositoryTest {
 
         // Verify staged folder contents
         val stagedNames = targetDir.listFiles()?.map { it.name }?.toSet() ?: emptySet()
-        assertEquals(setOf("game.pck", "love.pck", "optimizations.dll"), stagedNames)
+        assertEquals(setOf("game.pck", "extra.pck", "plugin.dll"), stagedNames)
     }
 }

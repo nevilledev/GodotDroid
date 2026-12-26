@@ -209,8 +209,8 @@ class RuntimePatchInjectorTest {
     fun testPrepareRuntimeEnvironment_CopiesSiblingPcksAndDlls() {
         val gameFolder = tempFolder.newFolder("MultiPackGame")
         val mainPck = File(gameFolder, "game.pck")
-        val siblingPck = File(gameFolder, "love.pck")
-        val siblingDll = File(gameFolder, "optimizations.dll")
+        val siblingPck = File(gameFolder, "extra.pck")
+        val siblingDll = File(gameFolder, "plugin.dll")
         val siblingSo = File(gameFolder, "libextra.so")
 
         createMinimalPck(mainPck, 4, 3)
@@ -229,8 +229,8 @@ class RuntimePatchInjectorTest {
 
         try {
             // Sibling PCK must be copied to runtime staging dir
-            val stagedSiblingPck = File(env.runtimeDir, "love.pck")
-            assertTrue("Sibling PCK love.pck must be copied to runtime staging dir", stagedSiblingPck.exists())
+            val stagedSiblingPck = File(env.runtimeDir, "extra.pck")
+            assertTrue("Sibling PCK extra.pck must be copied to runtime staging dir", stagedSiblingPck.exists())
 
             // Sibling PCK version should be clamped to target engine (4.3)
             val inspector = com.godotdroid.pck.inspector.PckBinaryInspector()
@@ -239,10 +239,10 @@ class RuntimePatchInjectorTest {
             assertEquals(3, siblingHeader.engineMinor)
 
             // Companion DLL must be copied to jniLibs and runtimeDir
-            val stagedDllInJniLibs = File(env.jniLibsDir, "optimizations.dll")
-            val stagedDllInRuntimeDir = File(env.runtimeDir, "optimizations.dll")
-            assertTrue("optimizations.dll must be copied to jniLibs", stagedDllInJniLibs.exists())
-            assertTrue("optimizations.dll must be copied to runtimeDir", stagedDllInRuntimeDir.exists())
+            val stagedDllInJniLibs = File(env.jniLibsDir, "plugin.dll")
+            val stagedDllInRuntimeDir = File(env.runtimeDir, "plugin.dll")
+            assertTrue("plugin.dll must be copied to jniLibs", stagedDllInJniLibs.exists())
+            assertTrue("plugin.dll must be copied to runtimeDir", stagedDllInRuntimeDir.exists())
             assertEquals("fake dll binary payload", stagedDllInJniLibs.readText(Charsets.UTF_8))
 
             // Companion SO must be copied to jniLibs and runtimeDir
@@ -259,7 +259,7 @@ class RuntimePatchInjectorTest {
             // Companion mount script must be generated and registered in override.cfg
             val mountScript = File(env.runtimeDir, "godotdroid_companion_mount.gd")
             assertTrue("godotdroid_companion_mount.gd must be generated", mountScript.exists())
-            assertTrue("mount script must contain companion pack name", mountScript.readText().contains("love.pck"))
+            assertTrue("mount script must contain companion pack name", mountScript.readText().contains("extra.pck"))
 
             val overrideCfgText = env.overrideCfgFile.readText()
             assertTrue(

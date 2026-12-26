@@ -4,7 +4,7 @@ import java.io.File
 
 /**
  * Generates an autoload script (godotdroid_companion_mount.gd) that pre-mounts
- * secondary/companion .pck files (e.g. love.pck, DLCs, mods) into Godot's virtual
+ * secondary/companion .pck files (e.g. extra.pck, DLCs, mods) into Godot's virtual
  * res:// filesystem before any game scenes or scripts load.
  *
  * Supports both Godot 4.x (DirAccess) and Godot 3.x (Directory).

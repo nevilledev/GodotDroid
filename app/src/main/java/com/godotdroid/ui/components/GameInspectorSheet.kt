@@ -537,7 +537,7 @@ fun GameInspectorSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (companionFiles.isEmpty()) {
                         Text(
-                            text = "No companion packs attached.\nIf this game requires secondary packs (e.g. love.pck, DLCs) or companion .so/.dll libraries, tap below to attach them.",
+                            text = "No companion packs attached.\nIf this game requires secondary packs (e.g. extra.pck, DLCs) or companion .so/.dll libraries, tap below to attach them.",
                             color = TextSecondaryDark,
                             fontSize = 12.sp,
                             lineHeight = 16.sp

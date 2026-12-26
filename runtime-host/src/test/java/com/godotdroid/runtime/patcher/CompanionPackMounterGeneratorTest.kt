@@ -9,13 +9,13 @@ class CompanionPackMounterGeneratorTest {
     @Test
     fun testGenerateMountScript_Godot4() {
         val script = CompanionPackMounterGenerator.generateMountScript(
-            companionPcks = listOf("love.pck", "dlc1.pck"),
+            companionPcks = listOf("extra.pck", "dlc1.pck"),
             mainPackName = "game.pck",
             engineMajor = 4
         )
 
         // Must declare known packs
-        assertTrue(script.contains("\"love.pck\""))
+        assertTrue(script.contains("\"extra.pck\""))
         assertTrue(script.contains("\"dlc1.pck\""))
 
         // Must use Godot 4 DirAccess
@@ -49,7 +49,7 @@ class CompanionPackMounterGeneratorTest {
     @Test
     fun testGenerateMountScript_WithRuntimeDirPath() {
         val script = CompanionPackMounterGenerator.generateMountScript(
-            companionPcks = listOf("love.pck"),
+            companionPcks = listOf("extra.pck"),
             mainPackName = "game.pck",
             engineMajor = 3,
             runtimeDirPath = "/data/user/0/com.godotdroid/files/runtime_env/game123"
