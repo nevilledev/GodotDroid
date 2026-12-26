@@ -53,14 +53,6 @@
 
 ---
 
-## Screenshots
-
-<p align="center">
-  <img src="docs/screenshots/empty_library.png" width="280" alt="GodotDroid empty library screen" />
-</p>
-
----
-
 ## Compatibility
 
 Cores are downloaded from the [`cores-latest`](https://github.com/nevilledev/GodotDroid/releases/tag/cores-latest) release (with an HTTP Range fallback to official Godot export templates).
