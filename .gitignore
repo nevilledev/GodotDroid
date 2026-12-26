@@ -32,3 +32,5 @@ temp_*.db
 inspect_game.py
 install_core_*.py
 downscaler_*.txt
+branding/concepts/
+
