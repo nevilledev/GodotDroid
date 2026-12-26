@@ -1,231 +1,163 @@
-# GodotDroid
-
 <div align="center">
+  <img src="branding/logo.png" width="120" alt="GodotDroid logo" />
 
-**High-Performance Android Runtime Host, Binary Emulator & Standalone APK Exporter for PC Godot Games**
+  <h1>GodotDroid</h1>
 
-[![Android CI](https://github.com/nevilledev/GodotDroid/actions/workflows/android-ci.yml/badge.svg)](https://github.com/nevilledev/GodotDroid/actions/workflows/android-ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Kotlin](https://img.shields.io/badge/Kotlin-1.9.22-purple.svg)](https://kotlinlang.org)
-[![MinSDK](https://img.shields.io/badge/MinSDK-26%20(Android%208.0)-green.svg)](https://developer.android.com)
-[![TargetSDK](https://img.shields.io/badge/TargetSDK-34%20(Android%2014)-brightgreen.svg)](https://developer.android.com)
-[![Godot](https://img.shields.io/badge/Godot%20Engine-3.2%20--%204.6+-blue.svg)](https://godotengine.org)
+  <p>Run PC games built with the Godot Engine on Android.</p>
 
+  <p>
+    <a href="https://github.com/nevilledev/GodotDroid/actions/workflows/android-ci.yml">
+      <img src="https://github.com/nevilledev/GodotDroid/actions/workflows/android-ci.yml/badge.svg" alt="Android CI" />
+    </a>
+    <a href="https://github.com/nevilledev/GodotDroid/releases">
+      <img src="https://img.shields.io/github/v/release/nevilledev/GodotDroid?include_prereleases&label=release" alt="Latest Release" />
+    </a>
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" />
+    </a>
+    <a href="https://developer.android.com">
+      <img src="https://img.shields.io/badge/MinSDK-26%20(Android%208.0)-green.svg" alt="Min SDK 26" />
+    </a>
+  </p>
+
+  <p>
+    <a href="https://github.com/nevilledev/GodotDroid/releases"><strong>Download APK</strong></a>
+    &nbsp;•&nbsp;
+    <a href="#build-from-source"><strong>Build from source</strong></a>
+    &nbsp;•&nbsp;
+    <a href="docs/ARCHITECTURE.md"><strong>Architecture</strong></a>
+  </p>
 </div>
 
 ---
 
-## Overview
+## What it does
 
-**GodotDroid** is a modular, high-performance Android host environment and standalone repackager designed to run desktop PC Godot games directly on Android devices. It supports both **Godot 4.x** (v4.0 through v4.6+) and **Godot 3.x** (v3.2 through v3.6) games packaged as standalone `.pck` files or embedded Windows PE `.exe` executables.
+- **Single-folder import**: Pick a game folder and GodotDroid recursively scans subfolders, selects the main `.exe` or `.pck` (prompting if ambiguous), preserves the folder layout, and shows an import summary.
+- **Matching engine cores**: Detects the game's Godot version from the PCK header and dispatches the matching `major.minor` Android runtime core with SHA-256 verification.
+- **Desktop compatibility helpers**: Handles embedded Windows `.exe` PCKs, companion packs, mobile renderer overrides, and desktop-compressed textures (`.s3tc.ctex` / `.bptc.ctex`).
+- **Offline Steam compatibility stub**: Replaces missing desktop Steam plugins with a local mock autoload so single-player games can start without closing at launch.
+- **Touch & trackpad controls**: Provides customizable on-screen gamepad buttons, D-pad, analog stick, keyboard shortcuts, and trackpad mouse input.
+- **Standalone APK export**: Repackages imported games into signed standalone Android APKs directly on the device.
 
-GodotDroid solves the common challenges of running desktop Godot builds on mobile:
-- **Zero-Copy Binary Parsing & Extraction**: Inspects multi-gigabyte `.pck` and `.exe` archives without loading full files into memory.
-- **W^X Compliant Dynamic Loading**: Adheres strictly to Android 14+ (API 34) SELinux security policies with explicit `setReadOnly()` staging before `DexClassLoader` instantiation.
-- **Isolated Process Architecture**: Games run in an isolated `:godot_runner` process with full-screen immersive rendering and clean PID termination on exit, eliminating static JNI state corruption.
-- **Modern Android Bionic Audio Deadlock Guard**: Low-level Global Offset Table (GOT) patching in `libgodot_compat.so` to intercept `pthread_mutex_lock` `EAGAIN` returns, preventing OpenSL ES audio thread aborts on Android 15/16.
-- **Dual-Source Core Delivery Architecture**: Two-tier runtime engine provisioning: Tier 1 downloads fast, lightweight (12–24 MB) pre-packaged `core_*.zip` archives from GitHub Releases, falling back to Tier 2 HTTP Range requests that decompress `android_release.apk` directly from official Godot `.tpz` archives on-the-fly.
-- **Multi-Pack & Sibling Companion Pipeline**: Precise PCK Format 1 (Godot 3) and Format 2+ (Godot 4) directory parsing with automatic sibling file discovery (`*.pck`, `*.zip`, `*.dll`, `*.so`), runtime staging, and dynamic `godotdroid_companion_mount.gd` mounting into `res://`.
-- **Universal Native Plugin & Windows DLL Stubs**: Dynamic C and GDScript stub generation (`libgdnative_stub.so`) that provides typed defaults for missing desktop Windows `.dll` libraries (e.g. `optimizations.dll`, `MovementManagerR`, `VisualSyncR`).
-- **Desktop-to-Mobile Compatibility Layer**: Automatic rendering fallback (`forward_plus` → `mobile` / `gl_compatibility` / `GLES3` / `GLES2`), viewport stretch overrides, and desktop VRAM texture decompression flags.
-- **Native Steam API Stubbing**: Drop-in autoload stubbing for `GodotSteam` (`godotdroid_steam_stub.gd`) that prevents instant crashes when PC games call `Steam.steamInit()`.
-- **In-PCK Binary Rewriting**: Dynamically rewrites `.gdextension` (Godot 4) and `.gdnlib` (Godot 3) virtual files directly inside the PCK directory table to bind Android `arm64-v8a` native libraries.
-- **Customizable Touch & Mouse Controls**: Hardware-accelerated virtual gamepad overlay, analog sticks, buttons, keyboard shortcuts, and PC trackpad mouse emulation with an interactive visual keymapper.
-- **On-Device Standalone APK Exporter**: Directly repackages any imported game into an independent, signed Android APK with custom package names, app icons, and first-run auto-boot extraction.
+> Use GodotDroid only with games you own or have permission to run and export.
 
 ---
 
-## Architecture & Multi-Module Structure
+## Quick start
 
-GodotDroid is architected as five clean, decoupled modules:
-
-```
-GodotDroid/
-├── app/                  # Main Jetpack Compose UI (Game Library, Core Manager, Inspector, Exporter)
-├── pck-inspector/        # Zero-copy binary parser (PCK v1-v4 & PE .exe) and virtual file patcher
-├── runtime-host/         # Multi-version core loader, JNI proxy, Steam stub, Bionic compat & stub injector
-├── overlay-controls/     # Virtual gamepad, mouse trackpad, layout editor & hybrid input bridge
-├── apk-exporter/         # Binary AXML patcher, 4-byte ZIP alignment & on-device APK signer
-└── scripts/              # Standalone Python CLI tools for runtime core packaging
-```
-
-### Module Responsibilities
-
-| Module | Purpose | Key Components |
-|---|---|---|
-| `:pck-inspector` | Binary inspection and virtual filesystem patching | `PckBinaryInspector`, `PeExecutableExtractor`, `ProjectConfigParser`, `PckVirtualPatcher` |
-| `:runtime-host` | Engine core management, compatibility, and dynamic execution | `CoreManager`, `DynamicGodotLoader`, `OfficialTpzRangeDownloader`, `RuntimePatchInjector`, `PluginCompatManager`, `libgodot_compat.so`, `libgdnative_stub.so`, `GodotRunnerActivity` |
-| `:overlay-controls` | Touch controls and input bridging | `TouchOverlayView`, `ControlLayoutEditor`, `GodotInputBridge`, `GamepadModels` |
-| `:apk-exporter` | Standalone APK repackaging and signing | `AxmlManifestPatcher`, `ZipAlignedApkBuilder`, `ApkSignerEngine`, `StandaloneBootManager` |
-| `:app` | User interface and presentation layer | `GameLibraryScreen`, `GameInspectorSheet`, `CoreManagerSheet`, `ApkExportSheet` |
+1. **Install the APK**: Download the latest APK from [GitHub Releases](https://github.com/nevilledev/GodotDroid/releases) and install it on an `arm64-v8a` Android 8.0+ device.
+2. **Get a core**: Open the **Core Manager** (puzzle icon in the top bar) to download the matching Godot core, or let GodotDroid prompt you on launch.
+3. **Select a game folder**: Tap **`+`** and choose the folder containing the game's `.exe`/`.pck` and any companion files. Review the import summary.
+4. **Play**: Tap the game card, adjust the renderer or control preset if needed, and launch.
 
 ---
 
-## Engine Compatibility Matrix
+## Screenshots
 
-GodotDroid supports the full spectrum of Godot Engine releases:
-
-| Engine Version | PCK Format | Graphics Drivers | Plugin Architecture | Notes |
-|---|---|---|---|---|
-| **Godot 4.6 (Dev)** | v4 | Vulkan Mobile, OpenGL 3 | GDExtension (`.gdextension`) | Experimental core |
-| **Godot 4.5** | v3 | Vulkan Mobile, OpenGL 3 | GDExtension (`.gdextension`) | Full mobile overrides |
-| **Godot 4.4** | v3 | Vulkan Mobile, OpenGL 3 | GDExtension (`.gdextension`) | Full mobile overrides |
-| **Godot 4.3** | v3 | Vulkan Mobile, OpenGL 3 | GDExtension (`.gdextension`) | **Recommended Godot 4 Core** |
-| **Godot 4.2** | v2 | Vulkan Mobile, OpenGL 3 | GDExtension (`.gdextension`) | Full mobile overrides |
-| **Godot 4.1** | v2 | Vulkan Mobile, OpenGL 3 | GDExtension (`.gdextension`) | Full mobile overrides |
-| **Godot 4.0** | v2 | Vulkan Mobile, OpenGL 3 | GDExtension (`.gdextension`) | Full mobile overrides |
-| **Godot 3.6** | v1 | GLES3, GLES2 | GDNative (`.gdnlib`) | **Recommended Godot 3 Core** |
-| **Godot 3.5** | v1 | GLES3, GLES2 | GDNative (`.gdnlib`) | Full GLES fallback |
-| **Godot 3.4** | v1 | GLES3, GLES2 | GDNative (`.gdnlib`) | Full GLES fallback |
-| **Godot 3.3** | v1 | GLES3, GLES2 | GDNative (`.gdnlib`) | Full GLES fallback |
-| **Godot 3.2** | v1 | GLES3, GLES2 | GDNative (`.gdnlib`) | Full GLES fallback |
+<p align="center">
+  <img src="docs/screenshots/empty_library.png" width="280" alt="GodotDroid empty library screen" />
+</p>
 
 ---
 
-## Core Features in Detail
+## Compatibility
 
-### 1. Modern Android Bionic Audio Deadlock Guard (`libgodot_compat.so`)
-On modern Android releases (Android 15 / 16 preview), Bionic `libc.so` enforces a strict 11-bit limit on recursive mutex locks (`MUTEX_COUNTER_MASK = 2047`). Godot 3's `AudioDriverOpenSL` mixer thread repeatedly locks a shared `std::recursive_mutex` during high-frequency audio playback and dialog stream transitions. Once the recursive depth exceeds 2,047, Bionic's `pthread_mutex_lock` returns `EAGAIN` (`Try again`). Standard LLVM libc++ (`libc++_shared.so`) handles any non-zero return code by throwing `std::__ndk1::system_error: recursive_mutex lock failed: Try again`, resulting in an instant `SIGABRT`.
+Cores are downloaded from the [`cores-latest`](https://github.com/nevilledev/GodotDroid/releases/tag/cores-latest) release (with an HTTP Range fallback to official Godot export templates).
 
-GodotDroid resolves this natively via `libgodot_compat.so`:
-- Uses `dl_iterate_phdr` to dynamically discover the load addresses and ELF program headers of `libgodot_android.so` and `libc++_shared.so`.
-- Scans their `.rela.plt` and `.rela.dyn` relocation tables across both 4KB and 16KB memory page boundaries.
-- Replaces the Global Offset Table (GOT) entries for `pthread_mutex_lock` and `pthread_mutex_trylock` with custom interceptors.
-- When Bionic returns `EAGAIN`, the hook intercepts the return value and substitutes `0` (success). Because the calling thread already holds exclusive ownership of the mutex, execution proceeds without crashing or starving the audio pipeline.
+| Godot Version | PCK Format | Core on `cores-latest` | Status |
+| --- | --- | --- | --- |
+| 4.7 | v4 | Not hosted | Untested |
+| 4.6 (`4.6.3`) | v3 | Published (`core_4.6.zip`) | Tested on-device<sup>1</sup> |
+| 4.5 (`4.5.0`) | v3 | Published (`core_4.5.zip`) | Tested on-device<sup>1</sup> |
+| 4.4 (`4.4.1`) | v3 | Published (`core_4.4.zip`) | Tested on-device<sup>2</sup> |
+| 4.3 (`4.3.0`) | v3 | Published (`core_4.3.zip`) | Untested |
+| 4.2 (`4.2.2`) | v2 | Published (`core_4.2.zip`) | Untested |
+| 4.1 (`4.1.4`) | v2 | Published (`core_4.1.zip`) | Tested on-device<sup>2</sup> |
+| 4.0 (`4.0.4`) | v2 | Published (`core_4.0.zip`) | Untested |
+| 3.6 (`3.6.0`) | v1 | Published (`core_3.6.zip`) | Untested |
+| 3.5 (`3.5.3`) | v1 | Published (`core_3.5.zip`) | Untested |
+| 3.3 (`3.3.4`) | v1 | Not hosted | Tested on-device<sup>3</sup> |
+| 3.2, 3.4 | v1 | Not hosted | Untested |
 
-### 2. Dual-Source Runtime Core Architecture
-GodotDroid provides seamless, multi-version runtime core installation through an intelligent two-tier architecture:
-- **Tier 1: Pre-Packaged Release Packages (Fast & Minimal)**:
-  - Connects to the official GitHub Release registry (`cores-latest`) at `https://github.com/nevilledev/GodotDroid/releases/download/cores-latest`.
-  - Downloads standalone `core_<versionKey>.zip` packages (12–24 MB each), containing only the stripped ARM64 `libgodot_android.so` and `godot-lib.dex`.
-  - Verifies integrity using SHA-256 hashes published in `cores_manifest.json`.
-- **Tier 2: Official Godot TPZ Range Downloader (Zero-Hosting Fallback)**:
-  - If a pre-built core is not hosted (HTTP 404) or fails verification, GodotDroid seamlessly falls back to `OfficialTpzRangeDownloader`.
-  - Connects directly to official Godot releases on GitHub (`https://github.com/godotengine/godot/releases/download/<tag>/Godot_v<tag>_export_templates.tpz`).
-  - Utilizes HTTP `Range: bytes=...` requests to read only the ZIP End-of-Central-Directory (EOCD) and Central Directory records (~64 KB).
-  - Identifies `templates/android_release.apk` and streams/inflates **only** the APK payload (~25–90 MB) directly to disk on-the-fly, completely bypassing the download of the rest of the ~600 MB–1 GB archive.
-  - Automatically iterates through version candidate tags (e.g. `3.6.2-stable`, `3.6.1-stable`, `3.6.0-stable`, `3.6-stable`) until a match is acquired.
+<sub>
+<sup>1</sup> Session logcat and screenshots exist from pre-CI local cores (`2026-10-19`); no post-CI logcat is checked into the repo.<br />
+<sup>2</sup> Session logcat and screenshots exist from `2026-10-25` with SHA-256 verified cores.<br />
+<sup>3</sup> Session logcat exists from `2026-10-19`, though `3.3` is not currently hosted on `cores-latest`.
+</sub>
 
-### 3. Multi-Pack & Companion Resource Pipeline
-Many PC Godot games distribute additional assets across companion packs (e.g., `love.pck`, DLC packs, mod packages) or rely on auxiliary native libraries (`optimizations.dll`):
-- **Format 1 vs Format 2+ Header Parsing**:
-  - **PCK Format 1 (Godot 3.x)**: Directory table entries consist of 32 bytes of metadata (8B offset + 8B size + 16B MD5 checksum) followed by an unpadded string.
-  - **PCK Format 2+ (Godot 4.x)**: Directory table entries use 36 bytes of metadata (+ 4B flags) and 4-byte aligned (padded) string paths.
-  - `PckBinaryInspector` and `RuntimePatchInjector` dynamically adjust directory table strides to prevent byte-drift and corrupted path length parsing.
-- **Universal Sibling Auto-Discovery**:
-  - When importing a `.pck` or `.exe`, GodotDroid queries the source directory and automatically imports all sibling `*.pck`, `*.zip`, `*.dll`, `*.so`, and `*.dylib` files.
-  - Users can also manually attach additional companion packs via the "+ Add Companion Pack" action in the Game Inspector sheet.
-- **Dynamic Virtual File Mounting (`godotdroid_companion_mount.gd`)**:
-  - Automatically generates an engine-version-appropriate bootstrap autoload script executed on launch.
-  - Uses `ProjectSettings.load_resource_pack()` with exact absolute runtime staging paths, safely mounting companion archives directly into the engine's virtual filesystem (`res://`).
+### Limitations
 
-### 4. Universal Native Stubs (`libgdnative_stub.so`)
-PC games often compile game logic, movement controllers, or visual synchronization into desktop Windows DLLs (`optimizations.dll`). When running on Android, these DLLs cannot execute:
-- GodotDroid provides a native universal GDNative stub library (`libgdnative_stub.so`) and rich GDScript virtual fallback resources.
-- Discovered classes (such as `MovementManagerR`, `VisualSyncR`, `TileOracle`, `Oracle`) are populated with functional default return values (`Vector2.ZERO`, `Transform2D`, `bool`, `float`) conforming to Godot calling conventions.
-- Prevents script runtime crashes (`Nil` method calls or uninitialized pointers) and enables full progression into gameplay.
-
-### 5. In-PCK Virtual File Rewriting (`PckVirtualPatcher`)
-Godot resolves assets through its virtual filesystem (`res://`). When desktop games use `.gdextension` or `.gdnlib` configuration files, they often omit Android `arm64-v8a` binary paths. Rather than unpacking gigabytes of game assets, `PckVirtualPatcher`:
-- Traverses the PCK binary directory table (supporting Format versions 1, 2, 3, and 4).
-- Appends or replaces file payloads at the end of the package.
-- Injects `res://override.cfg`, `res://godotdroid_steam_stub.gd`, and patched `.gdextension` / `.gdnlib` tables.
-- Updates header file counts, directory offsets, and 4-byte boundaries with zero data corruption.
-
-### 6. Steam API Bypass & Autoload Stubbing
-Many PC games include `GodotSteam` and crash immediately on Android when `Steam.steamInit()` cannot find desktop dynamic libraries (`steam_api64.dll` / `libsteam_api.so`). GodotDroid generates an engine-specific GDScript singleton:
-- **Godot 4.x**: Strongly typed GDScript (`godotdroid_steam_stub.gd`) returning valid dictionary responses for initialization, achievements, persona names, and mock Steam IDs (`76561197960287930`).
-- **Godot 3.x**: Untyped GDScript compatible with Godot 3 syntax.
-- The stub is registered via `[autoload]` in `override.cfg` so `Steam` is accessible globally before game scenes load.
-
-### 7. Touch Overlay & Hybrid Input Dispatch (`GodotInputBridge`)
-The input system translates mobile touch events into desktop game actions using a dual-path bridge:
-1. **Direct JNI Reflection**: Calls internal `org.godotengine.godot.GodotLib` methods (`joybutton`, `joyaxis`, `key`, `touch`) inside the running engine.
-2. **Synthetic Android View Events**: Dispatches native `MotionEvent` and `KeyEvent` with proper source flags (`SOURCE_GAMEPAD`, `SOURCE_KEYBOARD`, `SOURCE_MOUSE`) to Godot's active `SurfaceView`.
-3. **PC Trackpad Emulation**: Includes a dedicated trackpad control translating finger swipes into relative mouse movement, alongside physical Left Click and Right Click buttons.
-
-### 8. Standalone APK Repackaging (`:apk-exporter`)
-GodotDroid can export imported PC games as standalone Android APKs:
-- **Binary AXML String Pool Patcher (`AxmlManifestPatcher`)**: Rewrites package identifiers (`com.godotdroid` → `com.godotdroid.game.<slug>`) and application labels directly inside Android Binary XML (`0x00080003`) without needing `apktool` or JVM recompilation.
-- **4-Byte ZIP Alignment (`ZipAlignedApkBuilder`)**: Ensures `assets/main.pck` and uncompressed native libraries are aligned on 4-byte boundaries for direct memory mapping (`mmap`).
-- **On-Device Cryptographic Signing (`ApkSignerEngine`)**: Creates an RSA-2048 keypair with self-signed X.509 certificate and signs the resulting APK using Android's official `apksig` library (V1 JAR + V2 + V3 signing schemes).
-- **First-Run Standalone Auto-Boot**: Exported APKs detect `assets/standalone_config.json`, extract engine binaries, and launch directly into the game without displaying the GodotDroid management UI.
+- **Desktop-only native plugins**: GDExtension and GDNative plugins without Android `arm64-v8a` binaries are not supported. Games requiring unsupported desktop-only GDExtensions fail at launch; legacy GDNative stubs only return default values and do not emulate real native code.
+- **Online Steam features**: Only an offline **Steam compatibility stub** is included. Multiplayer, lobbies, cloud saves, achievements, and Workshop features do not work.
+- **DRM & unsupported exports**: DRM-protected games, encrypted PCKs, and Godot C# / Mono (`.NET`) desktop assemblies are not supported.
+- **Technical internals**: See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for process isolation, Bionic audio compatibility, PCK patching, texture remapping, and standalone APK export details.
 
 ---
 
-## Building from Source
+<details id="build-from-source">
+<summary><strong>Build from source</strong></summary>
 
 ### Prerequisites
-- **JDK 17** (Temurin or OpenJDK recommended)
-- **Android SDK** with Platform `android-34` and Build-Tools `34.0.0`
-- **Gradle 8.2+** (included via `./gradlew`)
-- **Python 3.8+** (for runtime core generation script)
+- JDK 17
+- Android SDK with Platform `android-34` and Build-Tools `34.0.0`
+- Kotlin `2.0.0` / AGP `8.5.2` (managed by the Gradle wrapper)
+- Python 3.8+ (optional, for `scripts/build_core_registry.py`)
 
-### Compilation & Testing
+### Commands
 
 ```bash
-# Clone the repository
 git clone https://github.com/nevilledev/GodotDroid.git
 cd GodotDroid
 
-# Run all unit test suites across all 5 modules
+# Run unit tests across all modules
 ./gradlew test
 
-# Assemble debug APK
+# Build debug APK (output: app/build/outputs/apk/debug/app-debug.apk)
 ./gradlew assembleDebug
-
-# Output APK location:
-# app/build/outputs/apk/debug/app-debug.apk
 ```
 
----
-
-## Runtime Core Generation Tool
-
-GodotDroid includes a standalone Python CLI tool to extract, package, and verify Godot Android runtime cores from official export template archives:
+### Runtime core packaging CLI
 
 ```bash
-# Display help and options
 python scripts/build_core_registry.py --help
-
-# Extract cores from local export templates (.tpz or .apk)
 python scripts/build_core_registry.py --local-tpz /path/to/templates --output-dir ./core_release
-
-# Download and build specific Godot versions
 python scripts/build_core_registry.py --versions 4.3-stable 3.6-stable --output-dir ./core_release
 ```
 
-The script produces:
-- `core_<version>.zip` containing `libgodot_android.so` and `godot-lib.dex`.
-- `cores_manifest.json` containing SHA-256 digests, file sizes, and download URLs.
+</details>
 
----
+<details>
+<summary><strong>Module table</strong></summary>
 
-## Security & SELinux Compliance
+| Module | Purpose |
+| --- | --- |
+| `:app` | Jetpack Compose UI, game library, folder import, standalone boot screen |
+| `:pck-inspector` | PCK/PE inspection, compatibility analysis, recursive folder scanner, virtual PCK patcher |
+| `:runtime-host` | Core registry & downloader, `:godot_runner` process host, W^X loader, input bridge, compatibility stubs |
+| `:overlay-controls` | Virtual gamepad, D-pad, joystick, trackpad controls, preset storage |
+| `:apk-exporter` | Binary manifest patching, 4-byte ZIP alignment, on-device APK signing |
+| `scripts/` | Python CLI (`build_core_registry.py`) for packaging `core_<ver>.zip` and `cores_manifest.json` |
 
-GodotDroid is engineered to comply with modern Android security standards:
-- **W^X Enforcement (Android 10 - 15)**: Memory pages cannot be simultaneously writable and executable. Extracted `.dex` and `.so` files are staged into app-internal storage and explicitly marked with `setReadOnly()` prior to loading.
-- **Process Isolation**: Game execution runs inside `android:process=":godot_runner"`. Terminating a game forces a complete process exit (`android.os.Process.killProcess`), preventing dynamic state leakage between runs.
-- **Scoped Storage & SAF**: Files are imported using Android Storage Access Framework (`ACTION_OPEN_DOCUMENT`) with persistent URI permissions.
+</details>
 
----
+<details>
+<summary><strong>Roadmap</strong></summary>
 
-## Roadmap
+- [x] PCK/PE inspector, compatibility analyzer, and recursive folder importer
+- [x] Isolated `:godot_runner` process, exact-version core dispatch, and SHA-256 verification
+- [x] Touch overlay controls, trackpad mouse emulation, and hybrid input bridge
+- [x] On-device standalone APK exporter with binary AXML patching and V1/V2/V3 signing
+- [x] Companion pack mounting, offline Steam compatibility stub, and desktop texture remapping
+- [ ] Custom shaders and resolution scaling filters
+- [ ] Dedicated Bluetooth controller profiles
 
-- [x] Phase 1: Repository Scaffolding, Zero-Copy PCK/EXE Inspector & Compose Library UI
-- [x] Phase 2: Isolated Process Host (`:godot_runner`), Multi-Version Core Manager & Dynamic Loader
-- [x] Phase 3: Hardware-Accelerated Touch Overlay, Trackpad Mouse & Hybrid Input Bridge
-- [x] Phase 4: Standalone APK Repackager, Binary AXML Patcher, 4-Byte ZIP Alignment & APK Signer
-- [x] Phase 5: Godot 3.x Backport, In-PCK Plugin Rewriting, Steam Bypass & CI Pipeline
-- [x] Phase 6: Modern Bionic Audio Deadlock Guard (`libgodot_compat.so`), Dual-Source HTTP Range Core Provisioning & Companion Mount Pipeline
-- [ ] Phase 7: Custom Shaders & Texture Upscaling (FSR / Bilinear scaling filters)
-- [ ] Phase 8: Bluetooth Controller Profiles (Xbox, DualShock, DualSense, Switch Pro)
+</details>
 
 ---
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Licensed under the [MIT License](LICENSE).
 
-Godot Engine is a trademark of the Godot Engine project / Software Freedom Conservancy.
-GodotDroid is an independent open-source project and is not affiliated with or endorsed by the Godot Engine project.
+Godot Engine is a trademark of the Godot Engine project / Software Freedom Conservancy. GodotDroid is an independent open-source project and is not affiliated with or endorsed by the Godot Engine project.
