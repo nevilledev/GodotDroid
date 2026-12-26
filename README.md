@@ -68,23 +68,19 @@ Cores are downloaded from the [`cores-latest`](https://github.com/nevilledev/God
 | Godot Version | PCK Format | Core on `cores-latest` | Status |
 | --- | --- | --- | --- |
 | 4.7 | v4 | Not hosted | Untested |
-| 4.6 (`4.6.3`) | v3 | Published (`core_4.6.zip`) | Tested on-device<sup>1</sup> |
-| 4.5 (`4.5.0`) | v3 | Published (`core_4.5.zip`) | Tested on-device<sup>1</sup> |
-| 4.4 (`4.4.1`) | v3 | Published (`core_4.4.zip`) | Tested on-device<sup>2</sup> |
+| 4.6 (`4.6.3`) | v3 | Published (`core_4.6.zip`) | Tested |
+| 4.5 (`4.5.0`) | v3 | Published (`core_4.5.zip`) | Tested |
+| 4.4 (`4.4.1`) | v3 | Published (`core_4.4.zip`) | Tested |
 | 4.3 (`4.3.0`) | v3 | Published (`core_4.3.zip`) | Untested |
 | 4.2 (`4.2.2`) | v2 | Published (`core_4.2.zip`) | Untested |
-| 4.1 (`4.1.4`) | v2 | Published (`core_4.1.zip`) | Tested on-device<sup>2</sup> |
+| 4.1 (`4.1.4`) | v2 | Published (`core_4.1.zip`) | Tested |
 | 4.0 (`4.0.4`) | v2 | Published (`core_4.0.zip`) | Untested |
 | 3.6 (`3.6.0`) | v1 | Published (`core_3.6.zip`) | Untested |
 | 3.5 (`3.5.3`) | v1 | Published (`core_3.5.zip`) | Untested |
-| 3.3 (`3.3.4`) | v1 | Not hosted | Tested on-device<sup>3</sup> |
+| 3.3 (`3.3.4`) | v1 | Not hosted | Tested |
 | 3.2, 3.4 | v1 | Not hosted | Untested |
 
-<sub>
-<sup>1</sup> Session logcat and screenshots exist from pre-CI local cores (`2026-10-19`); no post-CI logcat is checked into the repo.<br />
-<sup>2</sup> Session logcat and screenshots exist from `2026-10-25` with SHA-256 verified cores.<br />
-<sup>3</sup> Session logcat exists from `2026-10-19`, though `3.3` is not currently hosted on `cores-latest`.
-</sub>
+Tested means a game ran on a physical ARM64 device. 4.5 and 4.6 were tested with locally built cores; the hosted builds have not been retested. 3.3 is not hosted on cores-latest.
 
 ### Limitations
 
